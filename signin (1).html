@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign In – Frame House</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="auth">
+  <div class="box">
+    <a href="index.html" class="logo"><img src="logo.png" alt="" class="logoimg"><span>Frame House</span></a>
+    <h1>Welcome Back</h1>
+    <p>Sign in to bargain and place orders.</p>
+    <button type="button" class="btn" style="width:100%" id="googleBtn">Sign in with Google</button>
+    <div class="or">or sign in with your email</div>
+    <form id="form" novalidate>
+      <input type="email" id="email" placeholder="Email address" aria-label="Email address" autocomplete="email" required>
+      <input type="password" id="pass" placeholder="Password" aria-label="Password" autocomplete="current-password" required>
+      <button type="submit" class="btn" style="width:100%" id="go">Sign In</button>
+    </form>
+    <p style="margin:14px 0 0"><a href="#" class="lnk" id="forgot">Forgot Password?</a></p>
+    <div class="msg" id="msg" role="alert" aria-live="polite"></div>
+    <p style="margin:16px 0 0">New here? <a href="signup.html" class="lnk">Create an Account</a></p>
+  </div>
+</div>
+<script type="module">
+import { auth, db, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, sendPasswordResetEmail, doc, setDoc, serverTimestamp } from "./fb.js";
+const errors = {
+  "auth/email-already-in-use":"This email already has an account. Tap Sign In below.",
+  "auth/weak-password":"Password must be at least 6 characters.",
+  "auth/invalid-email":"Enter a valid email address.",
+  "auth/invalid-credential":"Wrong email or password. Try again.",
+  "auth/wrong-password":"Wrong email or password. Try again.",
+  "auth/user-not-found":"No account with this email. Tap Create an Account below.",
+  "auth/user-disabled":"This account has been disabled.",
+  "auth/too-many-requests":"Too many attempts. Please wait a few minutes and try again.",
+  "auth/popup-closed-by-user":"The Google window was closed. Try again.",
+  "auth/cancelled-popup-request":"The Google window was cancelled. Try again.",
+  "auth/popup-blocked":"Your browser blocked the Google window. Allow pop-ups for this site, then try again.",
+  "auth/unauthorized-domain":"This website address is not allowed yet. In Firebase, go to Authentication > Settings > Authorized domains and add alexandrezra58-ship-it.github.io",
+  "auth/operation-not-allowed":"This sign-in method is switched off. In Firebase, go to Authentication > Sign-in method and enable it.",
+  "auth/network-request-failed":"No internet connection. Check your network and try again.",
+  "auth/invalid-api-key":"The Firebase settings in firebase-config.js are wrong. Copy them again from Firebase."
+};
+const msg = (t, ok) => { const m = document.getElementById("msg"); m.textContent = t; m.className = "msg" + (ok ? " ok" : ""); };
+const $ = id => document.getElementById(id);
+if(((auth.app && auth.app.options && auth.app.options.apiKey) || "").startsWith("PASTE")) msg("Firebase is not connected yet. Put your Firebase settings into firebase-config.js.");
+async function saveUser(u, extra){
+  try{ await setDoc(doc(db,"users",u.uid), { name:u.displayName||extra.name||(u.email?u.email.split("@")[0]:"Customer"), email:u.email||"",
+    photo:u.photoURL||"", phone:extra.phone||"", lastLogin:serverTimestamp(), ...(extra.isNew?{createdAt:serverTimestamp()}:{}) }, {merge:true}); }
+  catch(e){ console.warn("Could not save user record:", e.code); }
+}
+const go = () => { const n = new URLSearchParams(location.search).get("next"); location.href = n && /^[a-z]+\.html$/.test(n) ? n : "index.html"; };
+const busy = on => { $("googleBtn").disabled = on; $("go").disabled = on; };
+$("googleBtn").onclick = async () => { msg(""); busy(true);
+  try{ const r = await signInWithPopup(auth, new GoogleAuthProvider()); await saveUser(r.user, {}); go(); }
+  catch(e){ msg(errors[e.code] || ("Sign-in failed. Error: " + (e.code || e.message))); busy(false); } };
+$("form").addEventListener("submit", async ev => { ev.preventDefault(); msg("");
+  const email = $("email").value.trim(), pass = $("pass").value;
+  if(!/^\S+@\S+\.\S+$/.test(email)) return msg("Enter a valid email address.");
+  if(!pass) return msg("Please type your password.");
+  busy(true);
+  try{ const r = await signInWithEmailAndPassword(auth, email, pass); await saveUser(r.user, {}); go(); }
+  catch(e){ msg(errors[e.code] || ("Sign-in failed. Error: " + (e.code || e.message))); busy(false); } });
+$("forgot").onclick = async ev => { ev.preventDefault(); msg("");
+  const email = $("email").value.trim();
+  if(!/^\S+@\S+\.\S+$/.test(email)) return msg("Type your email address above first, then tap Forgot Password.");
+  try{ await sendPasswordResetEmail(auth, email); msg("Password reset email sent. Check your inbox.", true); }
+  catch(e){ msg(errors[e.code] || ("Could not send the email. Error: " + (e.code || e.message))); } };
+</script>
+</body>
+</html>

@@ -1,0 +1,49 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    // Change this email to match ADMIN_EMAILS in site-config.js. Admins must use a verified email (Google sign-in).
+    function isAdmin() {
+      return signedIn() && request.auth.token.email_verified == true
+        && request.auth.token.email in ["alexanderezra58@gmail.com"];
+    }
+
+    match /products/{id}   { allow read: if true; allow write: if isAdmin(); }
+    match /settings/{id}   { allow read: if true; allow write: if isAdmin(); }
+
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow create, update: if signedIn() && request.auth.uid == uid;
+    }
+
+    match /bargains/{id} {
+      allow read: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.offer is number && request.resource.data.offer > 0
+        && !('agreedPrice' in request.resource.data) && !('counterPrice' in request.resource.data);
+      // A customer may only accept the shop's counter-offer, at exactly the counter price.
+      allow update: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid
+        && resource.data.status == 'countered'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'agreedPrice'])
+        && request.resource.data.status == 'accepted'
+        && request.resource.data.agreedPrice == resource.data.counterPrice);
+      allow delete: if isAdmin();
+    }
+
+    match /orders/{id} {
+      allow read: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid && request.resource.data.status == 'pending';
+      allow update: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['paymentRef', 'paymentStatus'])
+        && request.resource.data.paymentStatus == 'paid-unverified');
+      allow delete: if isAdmin();
+    }
+
+    match /enquiries/{id} {
+      allow create: if request.resource.data.message is string && request.resource.data.message.size() < 2000;
+      allow read, update, delete: if isAdmin();
+    }
+  }
+}

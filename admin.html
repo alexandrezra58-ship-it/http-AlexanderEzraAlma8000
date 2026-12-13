@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Admin – Frame House</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <a href="index.html" class="logo"><img src="logo.png" alt="" class="logoimg"><span>Frame House</span></a>
+  <button class="burger" id="burger" type="button" aria-label="Menu" aria-expanded="false" aria-controls="mainNav">&#9776;</button>
+  <nav id="mainNav"><a href="index.html">Home</a><a href="shop.html">Shop</a><span id="authArea"></span><a href="cart.html" hidden>Cart (<span id="cartCount">0</span>)</a></nav>
+</header>
+<main><section class="admin">
+  <h1 class="ptitle">Admin Dashboard</h1>
+  <div id="gate" class="note">Checking access...</div>
+  <div id="app" hidden>
+    <div class="tabs" id="tabs"></div>
+    <div id="view"></div>
+  </div>
+</section></main>
+<footer>© 2026 Frame House. All rights reserved.</footer>
+<script type="module" src="site.js"></script>
+<script type="module" src="admin.js"></script>
+</body>
+</html>
